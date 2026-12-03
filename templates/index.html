@@ -1,0 +1,166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Quick Note Application</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f8;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .note {
+            background: #f8fafc;
+            padding: 15px;
+            margin-top: 12px;
+            border-left: 4px solid #2563eb;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Quick Note Application</h1>
+
+    <p>Write your note below:</p>
+
+    <textarea id="noteInput"
+        placeholder="Enter your note here..."></textarea>
+
+    <button onclick="saveNote()">Save Note</button>
+
+    <p id="message"></p>
+
+    <h2>Saved Notes</h2>
+
+    <div id="notesList"></div>
+
+</div>
+
+<script>
+
+async function saveNote() {
+
+    const content = document.getElementById("noteInput").value.trim();
+
+    const message = document.getElementById("message");
+
+    if (!content) {
+        message.textContent = "Please enter a note!";
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/notes", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ content: content })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to save note");
+        }
+
+        message.textContent = result.message;
+
+        document.getElementById("noteInput").value = "";
+
+        loadNotes();
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+
+async function loadNotes() {
+
+    try {
+        const response = await fetch("/api/notes");
+
+        if (!response.ok) {
+            throw new Error("Unable to load notes");
+        }
+
+        const notes = await response.json();
+
+        const notesList = document.getElementById("notesList");
+
+        notesList.replaceChildren();
+
+        if (notes.length === 0) {
+            notesList.textContent = "No notes saved yet.";
+            return;
+        }
+
+        notes.forEach(note => {
+
+            const div = document.createElement("div");
+
+            div.className = "note";
+
+            div.textContent = note.content;
+
+            notesList.appendChild(div);
+
+        });
+
+    } catch (error) {
+        document.getElementById("notesList").textContent = error.message;
+    }
+}
+
+loadNotes();
+
+</script>
+
+</body>
+</html>
